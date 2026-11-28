@@ -107,7 +107,7 @@ def load_qwen_generator(model_id=MODEL_ID, max_new_tokens=80):
             native_bf16 = torch.cuda.is_bf16_supported()
         dtype = torch.bfloat16 if native_bf16 else torch.float32
     else:
-        device, dtype = "cpu", torch.bfloat16
+        device, dtype = "cpu", torch.float32
 
     tokenizer = AutoTokenizer.from_pretrained(model_id)             # lab Step 4
     model = AutoModelForCausalLM.from_pretrained(model_id, dtype=dtype).to(device)
