@@ -1,6 +1,105 @@
 # Stock Trader
 CS 4200 final project
 
+# How to Run
+```
+prices + news -> features -> sentiment (LLM) -> neural network -> rank & allocate -> trade planner (BFS) -> explanation
+```
+ 
+It runs fully **offline** (LLM off): sentiment is 0.0 for every stock and the explanation is a template.
+Turning the LLM on adds news sentiment (Qwen3.5-0.8B) and an LLM-written explanation.
+ 
+## 1. Install
+ 
+Use **Python 3.12 or 3.13**. Very new versions may force pip to compile packages and fail.
+ 
+```
+python -m venv .venv
+.venv\Scripts\Activate.ps1        # Windows PowerShell      (macOS/Linux: source .venv/bin/activate)
+python -m pip install -r requirements.txt
+```
+ 
+Without `torch` the app still runs (baseline + forest only). Without `transformers` the LLM is off.
+Tkinter comes with Python on Windows and macOS (Linux: `sudo apt install python3-tk`).
+ 
+## 2. Run
+ 
+| What | Command |
+|---|---|
+| The GUI | `python gui.py` |
+| Whole pipeline, LLM off (works anywhere) | `python pipeline.py` |
+| Whole pipeline, LLM on | `python pipeline.py --llm` |
+| Baseline vs forest vs ANN, with and without sentiment | `python evaluate.py` (add `--llm` for real sentiment) |
+| Leakage and other checks | `python verify.py` |
+| Unit tests | `python -m pytest -q` |
+ 
+Useful options: `--cash 10000 --top 3 --fee 5 --holdings ALFA=100,GOLF=50 --weight 0.02 --lots 1,10,100 --date 2023-06-01 --model ann|forest`.
+`python pipeline.py --help` lists them all. Your own data: `python pipeline.py prices.csv news.csv`.
+ 
+**In the GUI:** set the inputs on tab 1, press **Run pipeline**, and watch tab 3 (loss curves). Tabs 4-7 show the model
+comparison, per-stock predictions, goal portfolio with the trade sequence and running cash, and the explanation next to
+its raw prompt. "Stop training early" ends the network's training at the next epoch.
+ 
+### Using the LLM (`--llm` or the GUI checkbox)
+- Needs `torch` and `transformers`, internet for the first model download (under 2 GB), and ideally a GPU.
+- The sentiment feature needs about **2,400 model calls** on the sample data (`--every 5`), likely hours on a CPU and much less on a GPU.
+  Scores are saved in `sentiment_cache.json` and reused, so the cost is paid once and an interrupted run resumes.
+  `--every 10` halves it. Use the same `--every` everywhere or the cache will not be reused.
+- If the model cannot load or a call fails, that stock scores `0.0` with reason `"offline"` and the app keeps running.
+## 3. Data files
+ 
+| File | Columns |
+|---|---|
+| prices CSV | `Date, Symbol, Close, Volume` |
+| news CSV | `Timestamp, Symbol, Headline` |
+ 
+`sample_market_A.csv` (made by `make_sample_data.py`) and `sample_news.csv` (made by `make_sample_news.py`) are **synthetic**.
+Do not read finance conclusions into results on them.
+ 
+## 4. What it does, and how it avoids leaking the future
+ 
+- **Features** (6): 5/20-day return, price / 50-day average, 20/50-day average ratio, volume ratio, 20-day volatility.
+  Each is shifted one day, so a row only sees data through the previous day. A 7th input is the LLM sentiment score.
+- **Label:** the forward 20-day return `Close[t+20] / Close[t] - 1`.
+- **Split:** chronological train / validation / test (about 70 / 15 / 15) with a 20-date **embargo** at both boundaries,
+  so no training label overlaps validation or test. Normalization is fitted on training rows only.
+- **Models:** training-mean baseline, random forest (Assignment 2 settings), and a PyTorch network (32, 16 hidden, ReLU,
+  linear output, MSE, Adam 0.001, early stopping on validation, best weights restored).
+- **Test set:** scored once per configuration, after everything is fitted. Nothing is tuned on it.
+- **Sentiment:** the model sees only headlines published **before** the decision date; a later headline raises an
+  `AssertionError` that is never swallowed. The LLM handles words only; all numbers come from our code.
+- **Ranking:** final score = predicted return + weight x sentiment (default weight 0.02). Top N, equal dollars, whole shares.
+- **Planner:** the Assignment 1 BFS, ported to Python with money in integer cents. If the BFS runs out of its node budget
+  the plan is built directly with the same fewest-trades rule, and the app says so. Cash never goes below zero.
+- **Explanation:** the prompt contains only values our code computed. If the LLM's reply has a number that is not in the
+  prompt, the reply is rejected and the template is used.
+`python verify.py` re-checks each of these on the real pipeline and writes `results/verification.txt`.
+ 
+## 5. Files
+ 
+| File | Contents |
+|---|---|
+| `data.py` | load prices and news, summaries, headlines strictly before a date |
+| `features.py` | features, label, date split with embargo, normalization |
+| `models.py` | baseline, random forest, neural network, loss history and plot helpers |
+| `sentiment.py` | Qwen scorer with offline fallback, per-row sentiment with cache |
+| `portfolio.py` | final score, top N, equal-dollar allocation, goal map, planner call, running cash |
+| `planner.py` | Assignment 1 BFS (Python port) |
+| `explain.py` | explainer prompt, template fallback, invented-number check |
+| `evaluate.py` | test comparison and the with / without sentiment run |
+| `pipeline.py` | runs every stage with progress callbacks (no Tkinter) |
+| `views.py`, `gui.py` | what each tab shows; the Tkinter app |
+| `verify.py` | leakage and end-to-end checks |
+| `test_*.py` | unit tests |
+| `core.py`, `app.py` | Assignment 2 originals, kept for reference, not imported |
+ 
+## 6. Known limits
+- The network barely beats the baseline on the sample data. That is expected: the sample prices are synthetic noise.
+- Results use one random seed; small differences between models are within noise.
+- Validation picks the network's best epoch, so validation scores are slightly optimistic. Only the test scores count.
+- Sentiment is both an input to the models and added again in the final score. This double counts it on purpose
+  (the project text asks for both); say so in any discussion of the ablation.
+
 # Project Checklist
 
 Check each box when the task is done, then initial and date it. Each step ends with a sign-off line that a second teammate initials after reviewing the work.
@@ -126,21 +225,21 @@ Keep `pipeline.py` free of Tkinter code, so you can test the whole thing from th
 ## Step 6: Verification and write-up (day 7+)
 
 **Leakage checklist**
-- [ ] Normalization uses training rows only — Initials: ____ Date: ______
-- [ ] Split is by date, not random — Initials: ____ Date: ______
-- [ ] Embargo applied on both boundaries — Initials: ____ Date: ______
-- [ ] No future headlines (asserted in code) — Initials: ____ Date: ______
-- [ ] Test set touched only once — Initials: ____ Date: ______
+- [X] Normalization uses training rows only — Initials: HC Date: 11/29
+- [X] Split is by date, not random — Initials: HC Date: 11/29
+- [X] Embargo applied on both boundaries — Initials: HC Date: 11/29
+- [X] No future headlines (asserted in code) — Initials: HC Date: 11/29
+- [X] Test set touched only once — Initials: HC Date: 11/29
 
 **Other checks**
-- [ ] Every number in the explanation appears in the displayed prompt — Initials: ____ Date: ______
-- [ ] App runs end to end with the LLM off — Initials: ____ Date: ______
+- [X] Every number in the explanation appears in the displayed prompt — Initials: HC Date: 11/29
+- [X] App runs end to end with the LLM off — Initials: HC Date: 11/29
 
 **Write-up**
-- [ ] Model comparison — Initials: ____ Date: ______
+- [X] Model comparison — Initials: HC Date: 11/29
 - [ ] Sentiment ablation (with vs. zeroed) — Initials: ____ Date: ______
 - [ ] Any numbers the LLM invented — Initials: ____ Date: ______
-- [ ] README with run instructions — Initials: ____ Date: ______
+- [X] README with run instructions — Initials: HC Date: 11/29
 
 **Step 6 sign-off (reviewer):** Initials: ____ Date: ______
 
