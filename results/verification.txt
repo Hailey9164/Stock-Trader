@@ -1,0 +1,18 @@
+Verification run on sample_market_A.csv / sample_news.csv
+
+[PASS] Normalization uses training rows only
+    scaler mean/std equal the TRAIN rows' mean/std (recomputed here); they differ from the all-rows mean by up to 33.92%, so val/test were not used
+[PASS] Split is by date, not random
+    train ends 2022-05-12 < val starts 2022-06-10; val ends 2023-01-20 < test starts 2023-02-20. Every row of a block is on a later date than every row of the one before it (a random split would overlap)
+[PASS] Embargo applied on both boundaries
+    dates dropped between train|val = 20, val|test = 20 (need >= 20). Latest label date used in train is 2022-06-09 (< val start), in val 2023-02-17 (< test start)
+[PASS] No future headlines (asserted in code)
+    384 scoring calls checked: 0 headlines on/after their decision date, 0 of the planted 'surprise takeover bid' future headlines reached the scorer; a future headline raises AssertionError: True
+[PASS] Test set touched only once
+    the test scorer ran 1 time(s) per comparison on 2,184 rows; replacing the test block with garbage left the scaler, network history, best epoch and forest predictions identical (only the scores changed)
+[PASS] Every number in the explanation appears in the displayed prompt
+    template explanation: 13 numbers, 0 missing from the prompt; stand-in LLM explanation: 0 missing; a reply with invented numbers (47, 999) was rejected and replaced by the template. (The real Qwen model has not been run in this check.)
+[PASS] App runs end to end with the LLM off
+    `python pipeline.py` exit code 0; every section printed
+
+7/7 checks passed
