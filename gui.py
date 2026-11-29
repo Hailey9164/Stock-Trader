@@ -34,6 +34,7 @@ except ImportError:                                     # no theme installed: th
 import models as M  # noqa: E402
 import pandas as pd  # noqa: E402
 import pipeline as PL  # noqa: E402
+import views as V  # noqa: E402
 
 POLL_MS = 100
 GREEN, ROSE, MUTED = "#005030", "#B52B4C", "#6E6A61"
@@ -222,7 +223,6 @@ class App:
     def _tab_compare(self):
         f = ttk.Frame(self.nb, padding=8)
         self.nb.add(f, text="4. Model comparison")
-        ttk.Label(f, text="Not built yet: this output is a TODO for a teammate (see gui.py, show_model_comparison).", foreground=ROSE).pack(anchor="w")
         cols = [("Model", "w"), ("Test MAE", "e"), ("Test RMSE", "e"), ("Direction acc.", "e"), ("R²", "e")]
         frame, self.cmp_tree = make_table(f, cols, [260, 110, 110, 120, 100], height=6)
         frame.pack(fill="x")
@@ -233,7 +233,6 @@ class App:
     def _tab_predictions(self):
         f = ttk.Frame(self.nb, padding=8)
         self.nb.add(f, text="5. Predictions")
-        ttk.Label(f, text="Not built yet: this output is a TODO for a teammate (see gui.py, show_predictions).", foreground=ROSE).pack(anchor="w")
         self.pred_head = ttk.Label(f, text="", foreground=MUTED)
         self.pred_head.pack(anchor="w")
         cols = [("Rank", "center"), ("Symbol", "w"), ("Predicted return", "e"), ("Sentiment", "e"),
@@ -245,7 +244,6 @@ class App:
     def _tab_portfolio(self):
         f = ttk.Frame(self.nb, padding=8)
         self.nb.add(f, text="6. Portfolio & trades")
-        ttk.Label(f, text="Not built yet: this output is a TODO for a teammate (see gui.py, show_goal_portfolio and show_trades).", foreground=ROSE).pack(anchor="w")
         ttk.Label(f, text="Goal portfolio", font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
         cols = [("Symbol", "w"), ("Shares", "e"), ("Price", "e"), ("Cost", "e")]
         frame, self.goal_tree = make_table(f, cols, [100, 90, 100, 120], height=4)
@@ -263,7 +261,6 @@ class App:
     def _tab_explain(self):
         f = ttk.Frame(self.nb, padding=8)
         self.nb.add(f, text="7. Explanation")
-        ttk.Label(f, text="Not built yet: this output is a TODO for a teammate (see gui.py, show_explanation).", foreground=ROSE).pack(anchor="w")
         self.expl_head = ttk.Label(f, text="", foreground=MUTED)
         self.expl_head.pack(anchor="w")
         pane = ttk.Frame(f)
@@ -389,7 +386,7 @@ class App:
             self.history = {"epoch": [], "train_loss": [], "val_loss": []}
             self._draw_loss(note="Neural network skipped (PyTorch is not installed)")
             set_text(self.epoch_text, "The neural network was skipped. Install it with: pip install torch")
-        # --- the five REQUIRED OUTPUTS (README Step 5). Each one is a stub for a teammate to build.
+        # --- the five REQUIRED OUTPUTS (README Step 5)
         self.show_model_comparison(r)
         self.show_predictions(r)
         self.show_goal_portfolio(r)
@@ -398,36 +395,29 @@ class App:
         self.nb.select(1)
 
     # ==================================================================== required outputs
-    # TODO (teammate): fill these in. Each gets the PipelineResult `r`, and the empty widgets
-    # already exist on their tabs (self.cmp_tree, self.pred_tree, self.goal_tree, self.trade_tree,
-    # self.prompt_box, self.expl_box). Helpers above: fill(tree, rows) and set_text(widget, text).
-    # Everything runs on the main thread. Do not call the pipeline from here.
+    # The text for each one is built by views.py (no Tkinter, unit tested); these only put it in the widgets.
+    # All of this runs on the main thread.
 
     def show_model_comparison(self, r):
-        """TODO: model comparison table on tab 4 (self.cmp_tree).
-        r.comparison["table"] is a DataFrame with columns model, mae, rmse, direction_acc, r2
-        (baseline, forest and, if PyTorch is installed, the ANN). r.comparison["warnings"] and
-        r.comparison["notes"] are lists of strings worth showing in self.cmp_note."""
+        fill(self.cmp_tree, V.comparison_rows(r))
+        set_text(self.cmp_note, V.comparison_note(r))
 
     def show_predictions(self, r):
-        """TODO: per-stock predictions with sentiment scores and reasons on tab 5 (self.pred_tree).
-        r.ranked has symbol, predicted, sentiment, score, rank (best first); r.picks is the top N;
-        r.sentiment_table has Symbol, sentiment, reason, n_headlines. self.pred_head is a one-line label."""
+        self.pred_head.configure(text=V.predictions_head(r), wraplength=1050, justify="left")
+        fill(self.pred_tree, V.prediction_rows(r))
 
     def show_goal_portfolio(self, r):
-        """TODO: goal portfolio on tab 6 (self.goal_tree, self.goal_note).
-        r.plan.allocation.shares is {symbol: whole shares}; spent_cents, cash_cents, per_pick_cents and
-        leftover_cents give the money. Prices are on r.plan.rows (row.price)."""
+        fill(self.goal_tree, V.goal_rows(r))
+        self.goal_note.configure(text=V.goal_note(r), wraplength=1050, justify="left")
 
     def show_trades(self, r):
-        """TODO: planned trade sequence with the total fee on tab 6 (self.trade_tree, self.trade_note).
-        r.plan.rows has step, action, symbol, lot, price, fee, cash_after (the running cash balance);
-        r.plan.total_fee, num_trades, start_cash, end_cash, method and notes summarise it."""
+        fill(self.trade_tree, V.trade_rows(r))
+        self.trade_note.configure(text=V.trade_note(r))
 
     def show_explanation(self, r):
-        """TODO: the written explanation NEXT TO its raw prompt on tab 7 (self.expl_box, self.prompt_box).
-        r.explanation, r.explain_prompt and r.explain_source ('llm' or 'template (LLM off)')."""
-
+        self.expl_head.configure(text=V.explanation_head(r), wraplength=1050, justify="left")
+        set_text(self.prompt_box, r.explain_prompt)
+        set_text(self.expl_box, r.explanation)
 
 def main():
     root = tk.Tk()

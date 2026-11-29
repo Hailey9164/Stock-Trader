@@ -51,11 +51,11 @@ class PipelineConfig:
     every_n_days: int = 5                    # sentiment is scored every N trading days (see sentiment_for_rows)
     cache_path: Optional[str] = os.path.join(HERE, "sentiment_cache.json")
     decision_date: Optional[str] = None      # default: the last date in the price file
+    val_date: Optional[str] = None           # where validation starts (blank = automatic 70 / 15 / 15 split)
+    test_date: Optional[str] = None          # where the test block starts
     model: str = "ann"                       # which model's predictions are ranked: "ann" or "forest"
     ann_params: Optional[dict] = None
     horizon: int = 20
-    val_date: Optional[str] = None           # first day of the validation block (default: 70% of the dates)
-    test_date: Optional[str] = None          # first day of the test block (default: 85% of the dates)
 
 
 @dataclass
@@ -77,6 +77,7 @@ class PipelineResult:
     model_used: str
     notes: List[str] = field(default_factory=list)
     timings: Dict[str, float] = field(default_factory=dict)
+    prices: Dict[str, float] = field(default_factory=dict)      # every stock's price on the decision date
 
     @property
     def llm_on(self):
@@ -239,7 +240,7 @@ def run_pipeline(cfg: PipelineConfig, progress: Optional[Callable] = None, on_ep
     at("explain", "Done", 1.0)
 
     return PipelineResult(cfg, decision_date, data_text, split_text, comp, sent_table, status, ranked, picks, plan,
-                          trades_text, text, prompt, source, model_name, notes, timings)
+                          trades_text, text, prompt, source, model_name, notes, timings, hold_px)
 
 
 # ------------------------------------------------------------------------------ command line
@@ -280,10 +281,9 @@ def main(argv=None, generate_fn=None):
     last = {"stage": None}
 
     def progress(stage, message, frac):
-        if stage != last["stage"] or stage == "sentiment":
-            if stage != last["stage"]:
-                print(f"[{frac * 100:3.0f}%] {stage:<9} {message}", flush=True)
-            last["stage"] = stage
+        if stage != last["stage"] or frac >= 1.0:
+            print(f"[{frac * 100:3.0f}%] {stage:<9} {message}", flush=True)
+        last["stage"] = stage
 
     res = run_pipeline(cfg, progress, generate_fn=generate_fn)
     print("\n" + res.to_text())
