@@ -89,28 +89,28 @@ Keep `pipeline.py` free of Tkinter code, so you can test the whole thing from th
 ## Step 5: Tkinter GUI (day 5-7)
 
 **Layout**
-- [ ] `ttk.Notebook` tabs or panels for inputs, data and split info, training, model comparison, per-stock predictions, portfolio and trades, and explanation — Initials: ____ Date: ______
-- [ ] `ttk.Treeview` for the tables — Initials: ____ Date: ______
-- [ ] matplotlib `FigureCanvasTkAgg` for the loss curves — Initials: ____ Date: ______
-- [ ] `ScrolledText` for the prompt and explanation side by side — Initials: ____ Date: ______
+- [X] `ttk.Notebook` tabs or panels for inputs, data and split info, training, model comparison, per-stock predictions, portfolio and trades, and explanation — Initials: MS Date: 11/28
+- [X] `ttk.Treeview` for the tables — Initials: MS Date: 11/28
+- [X] matplotlib `FigureCanvasTkAgg` for the loss curves — Initials: MS Date: 11/28
+- [X] `ScrolledText` for the prompt and explanation side by side — Initials: MS Date: 11/28
 
 **Threading**
-- [ ] Run the pipeline in a background thread — Initials: ____ Date: ______
-- [ ] Worker puts progress and results on a `queue.Queue` — Initials: ____ Date: ______
-- [ ] Main thread polls with `root.after(100, ...)` — Initials: ____ Date: ______
-- [ ] No widgets are touched from the worker thread — Initials: ____ Date: ______
+- [X] Run the pipeline in a background thread — Initials: MS Date: 11/28
+- [X] Worker puts progress and results on a `queue.Queue` — Initials: MS Date: 11/28
+- [X] Main thread polls with `root.after(100, ...)` — Initials: MS Date: 11/28
+- [X] No widgets are touched from the worker thread — Initials: MS Date: 11/28
 
 **Required inputs**
-- [ ] File loaders (price history and news) — Initials: ____ Date: ______
-- [ ] Split dates — Initials: ____ Date: ______
-- [ ] Hidden sizes — Initials: ____ Date: ______
-- [ ] Learning rate — Initials: ____ Date: ______
-- [ ] Epochs — Initials: ____ Date: ______
-- [ ] Sentiment weight — Initials: ____ Date: ______
-- [ ] Number of stocks to pick (N) — Initials: ____ Date: ______
-- [ ] Cash — Initials: ____ Date: ______
-- [ ] Trading fee — Initials: ____ Date: ______
-- [ ] LLM on/off toggle — Initials: ____ Date: ______
+- [X] File loaders (price history and news) — Initials: MS Date: 11/28
+- [X] Split dates — Initials: MS Date: 11/28
+- [X] Hidden sizes — Initials: MS Date: 11/28
+- [X] Learning rate — Initials: MS Date: 11/28
+- [X] Epochs — Initials: MS Date: 11/28
+- [X] Sentiment weight — Initials: MS Date: 11/28
+- [X] Number of stocks to pick (N) — Initials: MS Date: 11/28
+- [X] Cash — Initials: MS Date: 11/28
+- [X] Trading fee — Initials: MS Date: 11/28
+- [X] LLM on/off toggle — Initials: MS Date: 11/28
 
 **Required outputs**
 - [ ] Model comparison table — Initials: ____ Date: ______
