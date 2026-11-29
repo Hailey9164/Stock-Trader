@@ -57,6 +57,15 @@ def assert_before(headlines, decision_date):
 
 
 # ------------------------------------------------------------------------- parse
+def _clip_reason(reason, limit=120):
+    """One line, at most `limit` characters, cut at a word boundary (never mid-word)."""
+    reason = " ".join(reason.split())
+    if len(reason) <= limit:
+        return reason
+    cut = reason[:limit - 3].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return (cut or reason[:limit - 3]) + "..."
+
+
 def parse_response(text):
     """Pull {"score", "reason"} out of the model's reply. Returns (score clamped to [-1, 1], reason).
     Raises ValueError on anything malformed. Tolerates prose or a ```json fence around the object."""
@@ -84,7 +93,7 @@ def parse_response(text):
     reason = obj.get("reason")
     if not isinstance(reason, str) or not reason.strip():
         raise ValueError("missing 'reason'")
-    return max(-1.0, min(1.0, score)), " ".join(reason.split())[:120]
+    return max(-1.0, min(1.0, score)), _clip_reason(reason)
 
 
 # ------------------------------------------------------------------------- model
@@ -107,7 +116,7 @@ def load_qwen_generator(model_id=MODEL_ID, max_new_tokens=80):
             native_bf16 = torch.cuda.is_bf16_supported()
         dtype = torch.bfloat16 if native_bf16 else torch.float32
     else:
-        device, dtype = "cpu", torch.float32
+        device, dtype = "cpu", torch.bfloat16
 
     tokenizer = AutoTokenizer.from_pretrained(model_id)             # lab Step 4
     model = AutoModelForCausalLM.from_pretrained(model_id, dtype=dtype).to(device)

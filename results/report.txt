@@ -1,0 +1,72 @@
+SPLIT  chronological, embargo 20 dates at each boundary
+  TRAIN    2019-03-13 .. 2022-05-12     9,924 rows
+  VAL      2022-06-10 .. 2023-01-20     1,932 rows   (early stopping only)
+  TEST     2023-02-20 .. 2023-10-31     2,184 rows   (scored once per run)
+
+The test block is scored once per configuration, after all training and early stopping. Nothing is tuned on it.
+
+=== WITH SENTIMENT (7 inputs) ===
+model                                test MAE      test RMSE  direction acc      R-squared
+Baseline (training mean)              0.04645        0.05867          48.0%        -0.0181
+Random forest (Assignment 2)          0.04659        0.05854          48.9%        -0.0136
+Neural network (ANN)                  0.04655        0.05863          50.6%        -0.0167
+
+=== SENTIMENT ZEROED (same 7 inputs, last one 0.0) ===
+model                                test MAE      test RMSE  direction acc      R-squared
+Baseline (training mean)              0.04645        0.05867          48.0%        -0.0181
+Random forest (Assignment 2)          0.04665        0.05864          48.9%        -0.0168
+Neural network (ANN)                  0.04594        0.05816          49.3%        -0.0003
+
+=== DIFFERENCE (with sentiment minus zeroed; direction in percentage points) ===
+model                                test MAE      test RMSE  direction acc      R-squared
+Baseline (training mean)             +0.00000       +0.00000          +0.0p        +0.0000
+Random forest (Assignment 2)         -0.00006       -0.00009          +0.0p        +0.0033
+Neural network (ANN)                 +0.00061       +0.00047          +1.3p        -0.0163
+
+Random forest (Assignment 2): test MAE 0.04659 with sentiment vs 0.04665 zeroed (-0.00006, -0.1%); direction accuracy 48.9% vs 48.9% (+0.0 points).
+Neural network (ANN): test MAE 0.04655 with sentiment vs 0.04594 zeroed (+0.00061, +1.3%); direction accuracy 50.6% vs 49.3% (+1.3 points).
+Lower MAE is better. This is one seed per run on one split, so treat small differences as noise: 'removing sentiment changes nothing' is a legitimate finding.
+
+=== network training, per epoch (with sentiment) ===
+epoch   1   train 0.00353   val 0.00304
+epoch   2   train 0.00345   val 0.00295
+epoch   3   train 0.00341   val 0.00281
+epoch   4   train 0.00339   val 0.00285
+epoch   5   train 0.00339   val 0.00290
+epoch   6   train 0.00336   val 0.00292
+epoch   7   train 0.00333   val 0.00281
+epoch   8   train 0.00336   val 0.00275
+epoch   9   train 0.00335   val 0.00272  <- best
+epoch  10   train 0.00329   val 0.00283
+epoch  11   train 0.00329   val 0.00278
+epoch  12   train 0.00327   val 0.00277
+epoch  13   train 0.00326   val 0.00284
+epoch  14   train 0.00325   val 0.00282
+epoch  15   train 0.00324   val 0.00282
+epoch  16   train 0.00322   val 0.00283
+epoch  17   train 0.00322   val 0.00279
+epoch  18   train 0.00322   val 0.00282
+epoch  19   train 0.00325   val 0.00278
+stop: early stopping: validation loss did not improve for 10 epochs; weights from epoch 9 kept
+
+=== network training, per epoch (sentiment zeroed) ===
+epoch   1   train 0.00354   val 0.00307
+epoch   2   train 0.00347   val 0.00296
+epoch   3   train 0.00342   val 0.00282
+epoch   4   train 0.00341   val 0.00287
+epoch   5   train 0.00342   val 0.00289
+epoch   6   train 0.00341   val 0.00293
+epoch   7   train 0.00338   val 0.00285
+epoch   8   train 0.00339   val 0.00276  <- best
+epoch   9   train 0.00339   val 0.00277
+epoch  10   train 0.00335   val 0.00280
+epoch  11   train 0.00337   val 0.00282
+epoch  12   train 0.00334   val 0.00285
+epoch  13   train 0.00334   val 0.00288
+epoch  14   train 0.00333   val 0.00284
+epoch  15   train 0.00332   val 0.00287
+epoch  16   train 0.00332   val 0.00287
+epoch  17   train 0.00332   val 0.00285
+epoch  18   train 0.00331   val 0.00285
+stop: early stopping: validation loss did not improve for 10 epochs; weights from epoch 8 kept
+

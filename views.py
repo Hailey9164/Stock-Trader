@@ -92,7 +92,7 @@ def trade_note(r):
 
 def explanation_head(r):
     s = f"Written by: {r.explain_source}."
-    if r.explain_source == "llm":
+    if r.explain_source.startswith("llm"):
         bad = ex.invented_numbers(r.explain_prompt, r.explanation)
         s += " Every number in it appears in the prompt." if not bad else " Numbers not in the prompt: " + ", ".join(bad)
     return s + "  If a number shows up here that is not in the prompt, the model invented it."

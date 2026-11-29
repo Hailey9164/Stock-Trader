@@ -12,6 +12,7 @@ template is used instead. Any LLM failure or an empty reply also gives the templ
 import re
 
 HORIZON_DAYS = 20
+MAX_WORDS = 90          # the prompt asks for this; explain() enforces it on the LLM reply
 
 
 def _pct(x):
@@ -59,9 +60,9 @@ def _stock_line(b):
 def build_prompt(f):
     """The prompt sent to the LLM: only computed values, and an instruction to add none."""
     lines = [
-        "You write a short plain-English summary of a stock trading plan for a student project.",
-        "Use ONLY the facts below. Do not add any number, price, percentage or date that is not listed.",
-        "Write one paragraph of at most 90 words. Do not give advice or promise results.",
+        "Write a short plain-English summary of the stock trading plan described by the facts below.",
+        "Start with what the plan buys. Use ONLY the facts below. Do not add any number, price, percentage or date that is not listed.",
+        f"Write one paragraph of at most {MAX_WORDS} words. Do not give advice or promise results.",
         "",
         f"Stocks chosen (top {f['n_picked']} of {f['n_ranked']} ranked by predicted {f['horizon']}-day return plus news sentiment):",
     ]
@@ -125,8 +126,24 @@ def invented_numbers(prompt, reply):
     return sorted(numbers_in(reply) - numbers_in(prompt), key=float)
 
 
+def shorten(text, max_words=MAX_WORDS):
+    """Keep whole sentences from the start of `text` while they fit in max_words. Returns the shortened text,
+    or None if even the first sentence is too long. Cutting sentences only removes numbers, it never adds any."""
+    if len(text.split()) <= max_words:
+        return text
+    kept, count = [], 0
+    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        n = len(sentence.split())
+        if count + n > max_words:
+            break
+        kept.append(sentence)
+        count += n
+    return " ".join(kept) if kept else None
+
+
 def explain(facts, generate_fn=None):
-    """Returns (text, prompt, source). source: "llm", or "template (reason)" when the LLM was off or rejected."""
+    """Returns (text, prompt, source). source: "llm" (or "llm (shortened ...)" if the reply was over the word limit),
+    or "template (reason)" when the LLM was off or its reply was rejected."""
     prompt = build_prompt(facts)
     if generate_fn is None:
         return template_explanation(facts), prompt, "template (LLM off)"
@@ -139,4 +156,10 @@ def explain(facts, generate_fn=None):
     bad = invented_numbers(prompt, reply)
     if bad:
         return template_explanation(facts), prompt, "template (reply had numbers not in the prompt: " + ", ".join(bad) + ")"
+    words = len(reply.split())
+    if words > MAX_WORDS:
+        short = shorten(reply)
+        if short is None:
+            return template_explanation(facts), prompt, f"template (reply had {words} words, limit {MAX_WORDS})"
+        return short, prompt, f"llm (shortened from {words} to {len(short.split())} words)"
     return reply, prompt, "llm"
