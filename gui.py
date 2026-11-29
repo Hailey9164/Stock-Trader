@@ -222,6 +222,7 @@ class App:
     def _tab_compare(self):
         f = ttk.Frame(self.nb, padding=8)
         self.nb.add(f, text="4. Model comparison")
+        ttk.Label(f, text="Not built yet: this output is a TODO for a teammate (see gui.py, show_model_comparison).", foreground=ROSE).pack(anchor="w")
         cols = [("Model", "w"), ("Test MAE", "e"), ("Test RMSE", "e"), ("Direction acc.", "e"), ("R²", "e")]
         frame, self.cmp_tree = make_table(f, cols, [260, 110, 110, 120, 100], height=6)
         frame.pack(fill="x")
@@ -232,6 +233,7 @@ class App:
     def _tab_predictions(self):
         f = ttk.Frame(self.nb, padding=8)
         self.nb.add(f, text="5. Predictions")
+        ttk.Label(f, text="Not built yet: this output is a TODO for a teammate (see gui.py, show_predictions).", foreground=ROSE).pack(anchor="w")
         self.pred_head = ttk.Label(f, text="", foreground=MUTED)
         self.pred_head.pack(anchor="w")
         cols = [("Rank", "center"), ("Symbol", "w"), ("Predicted return", "e"), ("Sentiment", "e"),
@@ -243,6 +245,7 @@ class App:
     def _tab_portfolio(self):
         f = ttk.Frame(self.nb, padding=8)
         self.nb.add(f, text="6. Portfolio & trades")
+        ttk.Label(f, text="Not built yet: this output is a TODO for a teammate (see gui.py, show_goal_portfolio and show_trades).", foreground=ROSE).pack(anchor="w")
         ttk.Label(f, text="Goal portfolio", font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
         cols = [("Symbol", "w"), ("Shares", "e"), ("Price", "e"), ("Cost", "e")]
         frame, self.goal_tree = make_table(f, cols, [100, 90, 100, 120], height=4)
@@ -260,6 +263,7 @@ class App:
     def _tab_explain(self):
         f = ttk.Frame(self.nb, padding=8)
         self.nb.add(f, text="7. Explanation")
+        ttk.Label(f, text="Not built yet: this output is a TODO for a teammate (see gui.py, show_explanation).", foreground=ROSE).pack(anchor="w")
         self.expl_head = ttk.Label(f, text="", foreground=MUTED)
         self.expl_head.pack(anchor="w")
         pane = ttk.Frame(f)
@@ -385,41 +389,44 @@ class App:
             self.history = {"epoch": [], "train_loss": [], "val_loss": []}
             self._draw_loss(note="Neural network skipped (PyTorch is not installed)")
             set_text(self.epoch_text, "The neural network was skipped. Install it with: pip install torch")
-        # --- model comparison
-        tab = r.comparison["table"]
-        fill(self.cmp_tree, [(x.model, f"{x.mae:.5f}", f"{x.rmse:.5f}", f"{x.direction_acc:.1%}", f"{x.r2:.4f}")
-                             for x in tab.itertuples()])
-        lines = ["The test block is scored once per run. Nothing is tuned on it.", ""]
-        lines += ["! " + w for w in r.comparison["warnings"] + r.comparison["notes"]]
-        lines.append("A direction accuracy above 80% or R² near 1 would mean a leak, not a discovery.")
-        set_text(self.cmp_note, "\n".join(lines))
-        # --- predictions
-        st = r.sentiment_table.set_index("Symbol")
-        picked = set(r.picks["symbol"])
-        self.pred_head.configure(text=f"Decision date {r.decision_date.date()}  ·  {r.sentiment_status}  ·  "
-                                      f"final score = predicted + {r.config.weight} × sentiment")
-        fill(self.pred_tree, [(int(x.rank), x.symbol, f"{x.predicted:+.3f}", f"{x.sentiment:+.2f}", f"{x.score:+.3f}",
-                               int(st.at[x.symbol, "n_headlines"]) if x.symbol in st.index else 0,
-                               st.at[x.symbol, "reason"] if x.symbol in st.index else "",
-                               "✓" if x.symbol in picked else "") for x in r.ranked.itertuples()])
-        # --- portfolio and trades
-        price = {row.symbol: row.price for row in r.plan.rows}
-        goal = r.plan.allocation.shares
-        fill(self.goal_tree, [(s, q, f"{price.get(s, 0):,.2f}", f"{q * price.get(s, 0):,.2f}") for s, q in goal.items()])
-        a = r.plan.allocation
-        self.goal_note.configure(text=f"Spent ${a.spent_cents / 100:,.2f} of ${a.cash_cents / 100:,.2f}; "
-                                      f"equal budget ${a.per_pick_cents / 100:,.2f} per pick; "
-                                      f"${a.leftover_cents / 100:,.2f} left over.")
-        fill(self.trade_tree, [(x.step, f"{x.action} {x.lot} {x.symbol}", f"{x.price:,.2f}", f"{x.fee:.2f}",
-                                f"{x.cash_after:,.2f}") for x in r.plan.rows])
-        extra = ("  ·  " + "  ".join(r.plan.notes)) if r.plan.notes else ""
-        self.trade_note.configure(text=f"{r.plan.num_trades} trades, total fees ${r.plan.total_fee:,.2f}; cash "
-                                       f"${r.plan.start_cash:,.2f} → ${r.plan.end_cash:,.2f}  ·  planner: {r.plan.method}{extra}")
-        # --- explanation next to its raw prompt
-        self.expl_head.configure(text=f"Source: {r.explain_source}")
-        set_text(self.prompt_box, r.explain_prompt)
-        set_text(self.expl_box, r.explanation)
-        self.nb.select(3)
+        # --- the five REQUIRED OUTPUTS (README Step 5). Each one is a stub for a teammate to build.
+        self.show_model_comparison(r)
+        self.show_predictions(r)
+        self.show_goal_portfolio(r)
+        self.show_trades(r)
+        self.show_explanation(r)
+        self.nb.select(1)
+
+    # ==================================================================== required outputs
+    # TODO (teammate): fill these in. Each gets the PipelineResult `r`, and the empty widgets
+    # already exist on their tabs (self.cmp_tree, self.pred_tree, self.goal_tree, self.trade_tree,
+    # self.prompt_box, self.expl_box). Helpers above: fill(tree, rows) and set_text(widget, text).
+    # Everything runs on the main thread. Do not call the pipeline from here.
+
+    def show_model_comparison(self, r):
+        """TODO: model comparison table on tab 4 (self.cmp_tree).
+        r.comparison["table"] is a DataFrame with columns model, mae, rmse, direction_acc, r2
+        (baseline, forest and, if PyTorch is installed, the ANN). r.comparison["warnings"] and
+        r.comparison["notes"] are lists of strings worth showing in self.cmp_note."""
+
+    def show_predictions(self, r):
+        """TODO: per-stock predictions with sentiment scores and reasons on tab 5 (self.pred_tree).
+        r.ranked has symbol, predicted, sentiment, score, rank (best first); r.picks is the top N;
+        r.sentiment_table has Symbol, sentiment, reason, n_headlines. self.pred_head is a one-line label."""
+
+    def show_goal_portfolio(self, r):
+        """TODO: goal portfolio on tab 6 (self.goal_tree, self.goal_note).
+        r.plan.allocation.shares is {symbol: whole shares}; spent_cents, cash_cents, per_pick_cents and
+        leftover_cents give the money. Prices are on r.plan.rows (row.price)."""
+
+    def show_trades(self, r):
+        """TODO: planned trade sequence with the total fee on tab 6 (self.trade_tree, self.trade_note).
+        r.plan.rows has step, action, symbol, lot, price, fee, cash_after (the running cash balance);
+        r.plan.total_fee, num_trades, start_cash, end_cash, method and notes summarise it."""
+
+    def show_explanation(self, r):
+        """TODO: the written explanation NEXT TO its raw prompt on tab 7 (self.expl_box, self.prompt_box).
+        r.explanation, r.explain_prompt and r.explain_source ('llm' or 'template (LLM off)')."""
 
 
 def main():
