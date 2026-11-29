@@ -113,13 +113,13 @@ Keep `pipeline.py` free of Tkinter code, so you can test the whole thing from th
 - [X] LLM on/off toggle — Initials: MS Date: 11/28
 
 **Required outputs**
-- [ ] Model comparison table — Initials: ____ Date: ______
-- [ ] Per-stock predictions with sentiment scores and reasons — Initials: ____ Date: ______
-- [ ] Goal portfolio — Initials: ____ Date: ______
-- [ ] Planned trade sequence with total fee — Initials: ____ Date: ______
-- [ ] Written explanation next to its raw prompt — Initials: ____ Date: ______
+- [X] Model comparison table — Initials: HC Date: 11/29
+- [X] Per-stock predictions with sentiment scores and reasons — Initials: HC Date: 11/29
+- [X] Goal portfolio — Initials: HC Date: 11/29
+- [X] Planned trade sequence with total fee — Initials: HC Date: 11/29
+- [X] Written explanation next to its raw prompt — Initials: HC Date: 11/29
 
-**Step 5 sign-off (reviewer):** Initials: ____ Date: ______
+**Step 5 sign-off (reviewer):** Initials: HC Date: 11/29
 
 ---
 
