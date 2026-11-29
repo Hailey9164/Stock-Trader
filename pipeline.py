@@ -54,6 +54,8 @@ class PipelineConfig:
     model: str = "ann"                       # which model's predictions are ranked: "ann" or "forest"
     ann_params: Optional[dict] = None
     horizon: int = 20
+    val_date: Optional[str] = None           # first day of the validation block (default: 70% of the dates)
+    test_date: Optional[str] = None          # first day of the test block (default: 85% of the dates)
 
 
 @dataclass
@@ -171,7 +173,7 @@ def run_pipeline(cfg: PipelineConfig, progress: Optional[Callable] = None, on_ep
     # --------------------------------------------------------------- 4. train
     at("train", "Splitting by date and training the models")
     labelled_feats = feats
-    train, val, test, info = F.split_by_date(labelled_feats, horizon=cfg.horizon)
+    train, val, test, info = F.split_by_date(labelled_feats, val_date=cfg.val_date, test_date=cfg.test_date, horizon=cfg.horizon)
     split_text = "\n".join(ev._split_lines(info))
     cols = F.FEATURES + ["sentiment"]
     n_epochs_seen = {"n": 0}
