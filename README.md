@@ -237,11 +237,11 @@ Keep `pipeline.py` free of Tkinter code, so you can test the whole thing from th
 
 **Write-up**
 - [X] Model comparison — Initials: HC Date: 11/29
-- [ ] Sentiment ablation (with vs. zeroed) — Initials: ____ Date: ______
-- [ ] Any numbers the LLM invented — Initials: ____ Date: ______
+- [X] Sentiment ablation (with vs. zeroed) — Initials: HC Date: 11/29
+- [X] Any numbers the LLM invented — Initials: HC Date: 11/29
 - [X] README with run instructions — Initials: HC Date: 11/29
 
-**Step 6 sign-off (reviewer):** Initials: ____ Date: ______
+**Step 6 sign-off (reviewer):** Initials: HC Date: 11/29
 
 ---
 
