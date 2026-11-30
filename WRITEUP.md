@@ -1,8 +1,16 @@
-# Stock Trader: Results and Verification (DRAFT)
+# Stock Trader: Results and Verification
 
-> Edit this into your own words before submitting. Items in [brackets] need a fact only the team knows.
+## Summary
 
-**Data used for sections 1-3:** the team's own files, 12 symbols (AAPL, CAT, HD, JNJ, JPM, KO, MSFT, PFE, PG, VZ, WMT, XOM), 15,360 price rows from 2019-01-02 to 2023-11-28, and 1,396 news headlines. [State where these files came from, and whether the news was written by hand, taken from a feed, or generated.] LLM: Qwen/Qwen3.5-0.8B, sentiment scored every 5 trading days.
+We built one pipeline: price and volume features, a neural-network return predictor (with a random forest and a training-mean baseline for comparison), LLM news sentiment, ranking and equal-dollar allocation, the Assignment 1 BFS trade planner, and a plain-English explanation. It runs fully offline with the LLM off. We checked it for look-ahead leakage and report the results as they came out:
+
+- **No model reliably beats the baseline.** On the test block, the forest and the network are within about 0.3% of the training-mean baseline on MAE, direction accuracy is 48-51%, and every R² is below zero (section 1).
+- **Sentiment shows no clear effect.** With and without the sentiment input, the forest is unchanged and the network is mixed (MAE 1.3% worse, direction accuracy 1.3 points better), which is within noise for one seed (section 2).
+- **The sentiment scores are nearly constant.** The 0.8B model gave most stocks the same +0.80, which explains the null result (section 2).
+- **The LLM invented no numbers in the two real explanations we checked**, though we found and fixed other problems in its writing (section 3).
+- **All five leakage checks pass** (section 4).
+
+**Data used for sections 1-3:** the team's own files, 12 symbols (AAPL, CAT, HD, JNJ, JPM, KO, MSFT, PFE, PG, VZ, WMT, XOM), 15,360 price rows from 2019-01-02 to 2023-11-28, and 1,396 news headlines. These files were generated for the course, not taken from a real market or news feed, so the results say nothing about real stocks. LLM: Qwen/Qwen3.5-0.8B, sentiment scored every 5 trading days.
 
 ## 1. Model comparison (LLM on, test block scored once)
 
@@ -37,7 +45,7 @@ Both runs use the same 7 inputs; the "zeroed" run sets the sentiment column to 0
 
 **Why this is probably noise, and what it does not show.**
 - Each number comes from one random seed on one split. The two network runs also stopped at different epochs (best epoch 9 with sentiment, 8 without), so a gap of about 1% in MAE is within what retraining alone can produce. We did not repeat the runs, so we cannot put a confidence interval on it.
-- [State how the news file was made.] We do not claim sentiment could help or not help on this data without knowing that.
+- The news was generated, but we do not know how (for example, whether each headline's tone was tied to the stock's returns). Without that we cannot say whether sentiment could have helped on this data, so the result above is a statement about this dataset only.
 - This ablation tests sentiment only as a model input. Sentiment is also added to the final ranking score (predicted return + weight x sentiment), so the ranking uses it a second time; that second use is not measured by this table.
 - "Removing sentiment changes nothing" is a legitimate result. We report it as it came out.
 
@@ -52,37 +60,37 @@ The explainer prompt contains only numbers computed by our code, and any number 
 | Decision date 2023-11-28, cash $5,000, top 2 | llm | 0 | 76 |
 | Decision date 2023-06-01, cash $10,000, top 3 | llm | 0 | 104 |
 
-**Result: 0 invented numbers in 2 runs.** Every figure in both paragraphs ($35.00, $133.26, $2,500.00, $5,000.00; 2.5%, 2.2%, 0.4%, 22 trades, $110.00, $136.34, $10,000, $3,333.33) appears in its prompt. The spelled-out numbers ("two", "seven", "three") also match the prompt, but the automatic check cannot see those, so we read them by eye. [Add more runs if you can; two is a small sample.]
+**Result: 0 invented numbers in 2 runs.** Every figure in both paragraphs ($35.00, $133.26, $2,500.00, $5,000.00; 2.5%, 2.2%, 0.4%, 22 trades, $110.00, $136.34, $10,000, $3,333.33) appears in its prompt. The spelled-out numbers ("two", "seven", "three") also match the prompt, but the automatic check cannot see those, so we read them by eye. Two runs is a small sample.
 
-**Other problems we found by reading the explanations** (none is an invented number):
-- The second paragraph is 104 words and ignores the prompt's 90-word limit. The code does not enforce a length.
+**Other problems we found by reading the explanations** (none is an invented number). We then fixed the first, second-to-last and last of these in the code, but have not yet re-run the real model to see the effect, so the two runs above are from the original prompt:
+- The second paragraph is 104 words and ignores the prompt's 90-word limit. The code did not enforce a length. It now keeps whole sentences up to 90 words, or falls back to the template.
 - The first calls the stocks "high-performing", which the prompt does not say.
 - The second says the plan gives no "percentage gains" right after quoting three predicted percentages.
-- Both start with "The student project outlines...", copying the prompt's own framing instead of describing the plan.
-- Reasons from the sentiment scorer are cut off at 120 characters, which is why one reason in the second prompt ends mid-word ("generally positive sent").
+- Both start with "The student project outlines...", copying the prompt's own framing. The prompt no longer says "student project" and now asks the model to start with what the plan buys.
+- Reasons from the sentiment scorer were cut off at 120 characters, which is why one reason in the second prompt ends mid-word ("generally positive sent"). They are now cut at a word boundary.
 
 A third attempt stopped before the explanation because the holdings typed (ALFA, GOLF) were not in this price data. That was an input error reported clearly by the program, not an LLM failure.
 
 ## 4. Verification (`python verify.py`, results/verification.txt)
 
-> The table below is from our check run on the original sample files. [Re-run `python verify.py --prices <your prices file> --news <your news file>` on the team's own data and update the evidence column if it differs.]
+We ran `python verify.py` on the team's own data (the same files used in sections 1-3). All 7 checks pass. Each check recomputes the property independently instead of trusting the code under test.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Normalization uses training rows only | PASS | scaler equals the train rows' mean/std; differs from all-rows mean by up to 3.84% |
-| Split is by date, not random | PASS | each block is entirely later than the one before |
-| Embargo on both boundaries | PASS | 20 dates dropped at each boundary; last train label date 2022-06-29 < val start; last val label date 2023-03-14 < test start |
-| No future headlines (asserted in code) | PASS | 396 scoring calls, 0 late headlines, 0 planted "surprise takeover bid" headlines reached the scorer; a future headline raises AssertionError |
-| Test set touched once | PASS | scored once per comparison; replacing the test block with garbage changed nothing that was fitted |
-| Every number in the explanation is in the prompt | PASS | template and stand-in LLM: 0 missing; invented numbers rejected |
-| Runs end to end with the LLM off | PASS | `python pipeline.py` exit code 0, every section printed |
+| Normalization uses training rows only | PASS | the scaler's mean and standard deviation equal those of the training rows alone; they differ from the all-rows mean by up to 33.9%, so validation and test rows were not used |
+| Split is by date, not random | PASS | train ends 2022-05-12, validation runs 2022-06-10 to 2023-01-20, test starts 2023-02-20; each block is entirely later than the one before |
+| Embargo on both boundaries | PASS | 20 dates dropped at each boundary; the last training label date (2022-06-09) is before validation starts, and the last validation label date (2023-02-17) is before test starts |
+| No future headlines (asserted in code) | PASS | 384 scoring calls checked, none with a headline dated on or after its decision date; a future headline raises an `AssertionError`. (Our news file has no planted future headlines, so the separate planted-headline test is trivially true here. It was a real test on the course sample files, where none reached the scorer.) |
+| Test set touched once | PASS | the test block (2,184 rows) is scored once per comparison; replacing it with garbage left the scaler, network history, best epoch and forest predictions identical, and only the scores changed |
+| Every number in the explanation is in the prompt | PASS | the template explanation (13 numbers) has none missing from the prompt, as does a stand-in LLM reply; a reply with invented numbers (47, 999) was rejected and replaced by the template. The real Qwen explanations are checked in section 3 |
+| Runs end to end with the LLM off | PASS | `python pipeline.py` exits with code 0 and prints every section |
 
-The unit test suite (`python -m pytest -q`) covers the same points in isolation.
+The unit test suite (`python -m pytest -q`) covers the same points in isolation. Some of its tests need the original course sample files and skip when they are not present.
 
 ## 5. Limitations
 - One random seed and one split per result; no confidence intervals. The 2023-06-01 run shows results move with the test window.
 - Validation chooses the network's best epoch, so validation scores are slightly optimistic. Test scores are the reportable ones.
 - The sentiment scores from the 0.8B model are close to constant and sometimes contradict their own reasons (section 2). We did not tune the prompt or try a larger model.
-- The explanation check catches digits only, and it does not enforce the word limit or catch unsupported adjectives (section 3). Only two real explanations were examined.
+- The explanation check catches digits only; it cannot catch unsupported adjectives or contradictions in the wording (section 3). Only two real explanations were examined, and both were produced before the prompt and word-limit fixes.
 - The BFS planner cannot finish on goals that need dozens of trades (lots of 1, 10, 100); the app then builds the same fewest-trades plan directly and says so. Plans of 20+ trades are normal with those lot sizes (the second run above had 22).
-- [State whether the Tkinter window was run and checked by someone. Until it is, say so here.]
+- The Tkinter window (`python gui.py`) was run by a team member and works; the Qwen model was also run for real (sections 2 and 3).
