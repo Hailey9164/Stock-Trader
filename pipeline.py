@@ -78,6 +78,7 @@ class PipelineResult:
     notes: List[str] = field(default_factory=list)
     timings: Dict[str, float] = field(default_factory=dict)
     prices: Dict[str, float] = field(default_factory=dict)      # every stock's price on the decision date
+    norm_text: str = ""                                          # split ranges + train-only normalization stats
 
     @property
     def llm_on(self):
@@ -164,7 +165,11 @@ def run_pipeline(cfg: PipelineConfig, progress: Optional[Callable] = None, on_ep
     feats["sentiment"] = sent_col
     symbols = sorted(feats["Symbol"].unique())
     at("sentiment", "Scoring each stock on the decision date", 0.92)
-    sent_table, status2 = S.score_all(symbols, news, decision_date, use_llm=use_gen is not None, generate_fn=use_gen)
+    def day_progress(i, total, sym):                            # one fresh LLM call per stock: show each one
+        at("sentiment", f"Scored {sym} on the decision date ({i}/{total} stocks)", 0.92 + 0.08 * i / max(total, 1))
+
+    sent_table, status2 = S.score_all(symbols, news, decision_date, use_llm=use_gen is not None, generate_fn=use_gen,
+                                      progress=day_progress)
     if use_gen is not None:
         n_bad = int(st["failed"]) + int(((sent_table["reason"] == "offline") & (sent_table["n_headlines"] > 0)).sum())
         if n_bad:
@@ -185,6 +190,10 @@ def run_pipeline(cfg: PipelineConfig, progress: Optional[Callable] = None, on_ep
         return bool(on_epoch(epoch, tr, va)) if on_epoch else False
 
     comp = ev.run_comparison(train, val, test, cols, ann_params=cfg.ann_params, on_epoch=epoch_cb)
+    # Split ranges (with the embargo gaps) and the normalization stats, using the SAME train-only scaler the
+    # models were trained with. Shown on the GUI's "Data & split" tab ("show that you normalized").
+    norm_text = F.format_report(info, comp["mu"], comp["sigma"],
+                                *(F.apply_scaler(b, comp["mu"], comp["sigma"]) for b in (train, val, test)))
     done("train")
 
     # ------------------------------------------------------------- 5. predict
@@ -240,7 +249,7 @@ def run_pipeline(cfg: PipelineConfig, progress: Optional[Callable] = None, on_ep
     at("explain", "Done", 1.0)
 
     return PipelineResult(cfg, decision_date, data_text, split_text, comp, sent_table, status, ranked, picks, plan,
-                          trades_text, text, prompt, source, model_name, notes, timings, hold_px)
+                          trades_text, text, prompt, source, model_name, notes, timings, hold_px, norm_text)
 
 
 # ------------------------------------------------------------------------------ command line

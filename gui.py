@@ -374,7 +374,7 @@ class App:
         # --- data & split
         notes = "\n".join("! " + n for n in r.notes + r.plan.notes)
         t = "  ".join(f"{k} {v:.1f}s" for k, v in r.timings.items())
-        set_text(self.data_text, f"{r.data_text}\n\n{r.split_text}\n\nSentiment: {r.sentiment_status}\n"
+        set_text(self.data_text, f"{r.data_text}\n\n{r.norm_text or r.split_text}\n\nSentiment: {r.sentiment_status}\n"
                                   f"{notes}\n\nTimings: {t}  (total {total:.1f}s)")
         # --- training
         ann = r.comparison.get("ann")

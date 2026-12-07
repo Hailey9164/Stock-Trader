@@ -106,11 +106,11 @@ Check each box when the task is done, then initial and date it. Each step ends w
 
 ## Team
 
-| Name | Initials |
-|---|---|
-| Hailey Campebll | HC |
-| Matthew Sychareun| MS |
-| | |
+| Name              | Initials |
+|-------------------|----------|
+| Hailey Campebll   | HC       |
+| Matthew Sychareun | MS       |
+| Aidan Bush        | AB       |
 
 ## Module layout
 
